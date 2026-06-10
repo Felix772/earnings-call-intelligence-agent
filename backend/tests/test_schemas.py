@@ -7,8 +7,11 @@ from pydantic import ValidationError
 from app.schemas import (
     AskRequest,
     ChangeReportData,
+    CompanySyncRequest,
     IngestLocalRequest,
     IngestProviderRequest,
+    RecommendationConfig,
+    RecommendationRequest,
     ReportChangeRequest,
     ToneShift,
 )
@@ -136,6 +139,43 @@ def test_change_score_bounds():
 def test_tone_shift_invalid_direction():
     with pytest.raises(ValidationError):
         ToneShift(direction="bullish", explanation="", evidence=[])
+
+
+# â”€â”€ Financial data / recommendations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+def test_company_sync_request_defaults():
+    req = CompanySyncRequest()
+    assert req.provider == "auto"
+    assert req.period == "both"
+    assert req.limit == 5
+    assert req.price_limit == 120
+
+
+def test_company_sync_request_rejects_invalid_provider():
+    with pytest.raises(ValidationError):
+        CompanySyncRequest(provider="made_up")
+
+
+def test_recommendation_request_defaults():
+    req = RecommendationRequest()
+    assert req.period == "quarter"
+    assert req.limit == 4
+    assert req.custom_config is None
+
+
+def test_recommendation_config_rejects_negative_weight():
+    with pytest.raises(ValidationError):
+        RecommendationConfig(weights={"growth": -1})
+
+
+def test_recommendation_config_accepts_custom_thresholds():
+    cfg = RecommendationConfig(
+        weights={"growth": 2, "valuation": 1},
+        buy_threshold=80,
+        sell_threshold=35,
+    )
+    assert cfg.weights["growth"] == 2
+    assert cfg.buy_threshold == 80
 
 
 # ── Prior quarter logic (pure Python) ────────────────────────────────────────

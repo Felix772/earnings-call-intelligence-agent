@@ -1,11 +1,13 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .db import close_pool, init_pool, run_ddl
-from .routes import ask, health, ingest, reports
+from .routes import ask, companies, health, ingest, recommendations, reports
 
 logging.basicConfig(
     level=logging.INFO,
@@ -47,3 +49,9 @@ app.include_router(health.router)
 app.include_router(ingest.router)
 app.include_router(ask.router)
 app.include_router(reports.router)
+app.include_router(companies.router)
+app.include_router(recommendations.router)
+
+static_dir = Path(__file__).resolve().parent / "static"
+if static_dir.exists():
+    app.mount("/ui", StaticFiles(directory=static_dir, html=True), name="ui")

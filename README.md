@@ -2,7 +2,7 @@
 
 AI-powered research workflow for earnings call transcripts. Ingests calls via local upload or third-party providers, indexes chunks with RAG (pgvector + OpenAI embeddings), and surfaces quarter-over-quarter changes in tone, demand, margins, guidance, and risk signals through a clean FastAPI.
 
-> **Disclaimer**: This tool is for research support only. It does not and cannot provide investment advice, trading recommendations, or buy/sell/hold signals. Always consult a qualified financial professional before making investment decisions.
+> **Disclaimer**: This tool is for research support only. Any buy/hold/sell output is a rule-based research signal generated from synced data, not personal financial advice, not a trading recommendation, and not a guarantee of future performance. Always consult a qualified financial professional before making investment decisions.
 
 ---
 
@@ -66,6 +66,7 @@ docker compose up --build
 
 The API will be available at `http://localhost:8000`.  
 Interactive docs: `http://localhost:8000/docs`
+Lightweight UI: `http://localhost:8000/ui/`
 
 ### 3. Load synthetic sample data
 
@@ -85,8 +86,8 @@ This ingests two synthetic transcripts for ticker `XYZ` (2025 Q3 and Q4), then p
 | `OPENAI_API_KEY` | Yes | OpenAI API key for chat + embeddings |
 | `OPENAI_MODEL` | No | Chat model (default: `gpt-4.1-mini`) |
 | `OPENAI_EMBEDDING_MODEL` | No | Embedding model (default: `text-embedding-3-small`) |
-| `ALPHA_VANTAGE_API_KEY` | No | Alpha Vantage key for transcript ingestion |
-| `FMP_API_KEY` | No | Financial Modeling Prep key for transcript ingestion |
+| `ALPHA_VANTAGE_API_KEY` | No | Alpha Vantage key for transcript and financial data ingestion |
+| `FMP_API_KEY` | No | Financial Modeling Prep key for transcript and financial data ingestion |
 | `APP_ENV` | No | Environment tag (default: `local`) |
 
 ---
@@ -229,6 +230,107 @@ Response (abbreviated):
 
 ---
 
+### Sync Company Financial Data
+
+Fetches company profile, financial statements, key metrics, and recent price history
+from FMP or Alpha Vantage, then upserts normalized rows into PostgreSQL.
+
+```bash
+curl -X POST http://localhost:8000/companies/AAPL/sync \
+  -H "Content-Type: application/json" \
+  -d '{
+    "provider": "auto",
+    "period": "both",
+    "limit": 5,
+    "price_limit": 120
+  }'
+```
+
+`provider` can be `auto`, `fmp`, or `alpha_vantage`. `auto` prefers FMP when
+`FMP_API_KEY` is set, otherwise falls back to Alpha Vantage.
+Some FMP plans restrict statement `limit` to 5; the UI defaults to 5 and the
+FMP provider retries with 5 when a higher limit is rejected.
+
+---
+
+### Important Financial Data
+
+Returns normalized revenue, net income, EPS, free cash flow, margins, ROE, ROA,
+debt, current ratio, growth, and valuation metrics. Missing values are reported
+in `data_gaps` and are never fabricated.
+
+```bash
+curl "http://localhost:8000/companies/AAPL/important-data?period=quarter&limit=6"
+```
+
+Optional query parameters:
+
+| Parameter | Description |
+|---|---|
+| `period` | `quarter` or `annual` |
+| `fiscal_year` | Filter to one fiscal year |
+| `fiscal_quarter` | Filter to one fiscal quarter when `period=quarter` |
+| `limit` | Number of rows to return |
+
+---
+
+### Rule-Based Recommendation
+
+Generates a rule-based buy/hold/sell research signal using growth, profitability,
+cash flow, balance sheet, valuation, and transcript-context dimensions.
+
+```bash
+curl -X POST http://localhost:8000/recommendations/AAPL \
+  -H "Content-Type: application/json" \
+  -d '{
+    "period": "quarter",
+    "limit": 4,
+    "custom_config": {
+      "weights": {
+        "growth": 0.25,
+        "profitability": 0.20,
+        "cash_flow": 0.20,
+        "balance_sheet": 0.15,
+        "valuation": 0.10,
+        "transcript_context": 0.10
+      },
+      "buy_threshold": 75,
+      "sell_threshold": 45
+    }
+  }'
+```
+
+Response fields include `rating`, `score`, `confidence`, `summary`,
+`positive_factors`, `negative_factors`, `risk_flags`, `important_metrics`,
+`data_gaps`, and `not_personal_financial_advice: true`.
+
+---
+
+## UI
+
+Open `http://localhost:8000/ui/` after starting Docker Compose.
+
+The UI supports:
+
+1. Enter a ticker
+2. Sync company financial data
+3. View important financial metrics
+4. Generate a buy/hold/sell rule-based recommendation
+5. Inspect loading, success, error, and empty states
+
+---
+
+## New Financial Data Tables
+
+```sql
+companies              -- company profile fields and raw provider profile JSON
+financial_statements   -- income, balance sheet, and cash-flow statements
+financial_metrics      -- normalized metrics used by important-data and scoring
+price_history          -- recent daily OHLCV prices
+```
+
+---
+
 ## Running Tests
 
 ```bash
@@ -237,7 +339,7 @@ pip install -r requirements.txt
 pytest tests/ -v
 ```
 
-Tests cover: health endpoint, chunking behavior, schema validation, prior-quarter logic. No OpenAI or database calls required.
+Tests cover: health endpoint, chunking behavior, schema validation, prior-quarter logic, important-data gaps, and recommendation scoring helpers. No OpenAI or database calls required.
 
 ---
 

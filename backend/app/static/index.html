@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Earnings Intelligence</title>
+    <link rel="stylesheet" href="/ui/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Financial Research Console</p>
+          <h1>Earnings Intelligence</h1>
+        </div>
+        <span id="statusPill" class="status-pill idle">Idle</span>
+      </header>
+
+      <section class="toolbar" aria-label="Ticker controls">
+        <label>
+          <span>Ticker</span>
+          <input id="tickerInput" type="text" value="AAPL" autocomplete="off" maxlength="12" />
+        </label>
+        <label>
+          <span>Provider</span>
+          <select id="providerSelect">
+            <option value="auto">Auto</option>
+            <option value="fmp">FMP</option>
+            <option value="alpha_vantage">Alpha Vantage</option>
+          </select>
+        </label>
+        <label>
+          <span>Period</span>
+          <select id="periodSelect">
+            <option value="quarter">Quarter</option>
+            <option value="annual">Annual</option>
+          </select>
+        </label>
+        <label>
+          <span>Limit</span>
+          <input id="limitInput" type="number" min="1" max="5" value="5" />
+        </label>
+        <button id="syncButton" type="button">Sync</button>
+        <button id="refreshButton" type="button">Refresh</button>
+        <button id="recommendButton" type="button">Recommend</button>
+      </section>
+
+      <p id="message" class="message empty">Enter a ticker and sync financial data.</p>
+
+      <section class="content-grid">
+        <section class="panel data-panel">
+          <div class="panel-heading">
+            <h2>Important Data</h2>
+            <span id="dataMeta"></span>
+          </div>
+          <div id="emptyData" class="empty-box" hidden></div>
+          <div class="table-wrap">
+            <table id="dataTable" hidden>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Revenue</th>
+                  <th>Growth</th>
+                  <th>Net Income</th>
+                  <th>EPS</th>
+                  <th>FCF</th>
+                  <th>Net Margin</th>
+                  <th>ROE</th>
+                  <th>Debt</th>
+                  <th>Current</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel recommendation-panel">
+          <div class="panel-heading">
+            <h2>Recommendation</h2>
+            <span id="adviceFlag">Not personal financial advice</span>
+          </div>
+          <div id="emptyRecommendation" class="empty-box" hidden></div>
+          <div id="recommendationResult" class="recommendation" hidden>
+            <div class="rating-row">
+              <span id="ratingBadge" class="rating hold">HOLD</span>
+              <div>
+                <strong id="scoreValue">0</strong>
+                <span id="confidenceValue"></span>
+              </div>
+            </div>
+            <p id="summaryText"></p>
+            <div class="factor-grid">
+              <div>
+                <h3>Positive</h3>
+                <ul id="positiveList"></ul>
+              </div>
+              <div>
+                <h3>Negative</h3>
+                <ul id="negativeList"></ul>
+              </div>
+            </div>
+            <div>
+              <h3>Risks & Gaps</h3>
+              <ul id="riskList"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel chart-panel">
+          <div class="panel-heading">
+            <h2>Revenue Trend</h2>
+            <span id="chartMeta"></span>
+          </div>
+          <div id="trendChart" class="chart empty-chart">No trend data.</div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/ui/app.js"></script>
+  </body>
+</html>

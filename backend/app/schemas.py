@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Any, Literal, Optional
 from uuid import UUID
 
@@ -120,6 +121,111 @@ class ReportChangeResponse(BaseModel):
 
 
 # ── Health ────────────────────────────────────────────────────────────────────
+
+# Financial Data
+
+Period = Literal["annual", "quarter"]
+SyncPeriod = Literal["annual", "quarter", "both"]
+FinancialProviderName = Literal["auto", "fmp", "alpha_vantage"]
+
+
+class CompanySyncRequest(BaseModel):
+    provider: FinancialProviderName = "auto"
+    period: SyncPeriod = "both"
+    limit: int = Field(default=5, ge=1, le=40)
+    price_limit: int = Field(default=120, ge=1, le=1000)
+
+
+class CompanySyncResponse(BaseModel):
+    symbol: str
+    provider: str
+    profile_synced: bool
+    statements_synced: dict[str, int]
+    metrics_synced: int
+    prices_synced: int
+    data_gaps: list[str] = Field(default_factory=list)
+
+
+class ImportantFinancialPeriod(BaseModel):
+    period: Period
+    fiscal_year: int
+    fiscal_quarter: Optional[int] = None
+    fiscal_date: Optional[date] = None
+    revenue: Optional[float] = None
+    revenue_growth: Optional[float] = None
+    net_income: Optional[float] = None
+    net_income_growth: Optional[float] = None
+    eps: Optional[float] = None
+    free_cash_flow: Optional[float] = None
+    free_cash_flow_margin: Optional[float] = None
+    gross_margin: Optional[float] = None
+    operating_margin: Optional[float] = None
+    net_margin: Optional[float] = None
+    roe: Optional[float] = None
+    roa: Optional[float] = None
+    debt: Optional[float] = None
+    current_ratio: Optional[float] = None
+    debt_to_equity: Optional[float] = None
+    pe_ratio: Optional[float] = None
+    price_to_sales: Optional[float] = None
+    price_to_book: Optional[float] = None
+    market_cap: Optional[float] = None
+    data_gaps: list[str] = Field(default_factory=list)
+
+
+class ImportantDataResponse(BaseModel):
+    symbol: str
+    company_name: Optional[str] = None
+    period: Period
+    items: list[ImportantFinancialPeriod] = Field(default_factory=list)
+    data_gaps: list[str] = Field(default_factory=list)
+
+
+# Recommendations
+
+class RecommendationConfig(BaseModel):
+    weights: dict[
+        Literal[
+            "growth",
+            "profitability",
+            "cash_flow",
+            "balance_sheet",
+            "valuation",
+            "transcript_context",
+        ],
+        float,
+    ] = Field(default_factory=dict)
+    buy_threshold: float = Field(default=75, ge=0, le=100)
+    sell_threshold: float = Field(default=45, ge=0, le=100)
+
+    @field_validator("weights")
+    @classmethod
+    def weights_non_negative(cls, value: dict[str, float]) -> dict[str, float]:
+        for name, weight in value.items():
+            if weight < 0:
+                raise ValueError(f"Weight for {name} must be non-negative")
+        return value
+
+
+class RecommendationRequest(BaseModel):
+    period: Period = "quarter"
+    limit: int = Field(default=4, ge=1, le=20)
+    custom_config: Optional[RecommendationConfig] = None
+
+
+class RecommendationResponse(BaseModel):
+    symbol: str
+    rating: Literal["buy", "hold", "sell"]
+    score: float
+    confidence: float = Field(..., ge=0, le=1)
+    summary: str
+    positive_factors: list[str] = Field(default_factory=list)
+    negative_factors: list[str] = Field(default_factory=list)
+    risk_flags: list[str] = Field(default_factory=list)
+    important_metrics: list[ImportantFinancialPeriod] = Field(default_factory=list)
+    data_gaps: list[str] = Field(default_factory=list)
+    not_personal_financial_advice: bool = True
+
 
 class HealthResponse(BaseModel):
     status: str = "ok"
