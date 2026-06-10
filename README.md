@@ -1,8 +1,22 @@
 # Earnings Call Intelligence Agent
 
-AI-powered research workflow for earnings call transcripts. Ingests calls via local upload or third-party providers, indexes chunks with RAG (pgvector + OpenAI embeddings), and surfaces quarter-over-quarter changes in tone, demand, margins, guidance, and risk signals through a clean FastAPI.
+AI-powered financial research backend and dashboard for earnings-call analysis, company fundamentals, and rule-based stock research signals. The system syncs financial statements and price history from FMP or Alpha Vantage, stores normalized metrics in PostgreSQL, supports transcript RAG with pgvector and OpenAI embeddings, and surfaces citation-backed Q&A, quarter-over-quarter transcript changes, important financial data, and buy/hold/sell research ratings through FastAPI and a lightweight web UI.
 
 > **Disclaimer**: This tool is for research support only. Any buy/hold/sell output is a rule-based research signal generated from synced data, not personal financial advice, not a trading recommendation, and not a guarantee of future performance. Always consult a qualified financial professional before making investment decisions.
+
+---
+
+## Dashboard
+
+![Earnings Intelligence dashboard](docs/images/financial-console.png)
+
+## Highlights
+
+- Sync company profiles, income statements, balance sheets, cash-flow statements, key metrics, and recent price history from FMP or Alpha Vantage.
+- Normalize financial data into PostgreSQL tables and expose important metrics such as revenue, EPS, free cash flow, margins, ROE, ROA, debt, current ratio, and growth.
+- Generate rule-based buy/hold/sell research ratings with score, confidence, positive factors, negative factors, risk flags, and explicit data gaps.
+- Run transcript RAG over chunked earnings-call text using OpenAI embeddings and pgvector similarity search.
+- Use the built-in `http://localhost:8000/ui/` dashboard to sync a ticker, inspect financial data, view trend charts, and generate recommendations.
 
 ---
 
